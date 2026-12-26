@@ -10,6 +10,7 @@ import { TurboPalsStack } from '../../infra/lib/stack.js';
 
 const cdkJson = JSON.parse(readFileSync(new URL('../../cdk.json', import.meta.url), 'utf8')) as { context: Record<string, unknown> };
 const lookups = JSON.parse(readFileSync(new URL('../../cdk.context.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+process.env.DEPLOY_ACCOUNT_ID = '123456789012';
 const dirs: string[] = [];
 afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 
@@ -18,7 +19,7 @@ function checkedApp(extra?: (stack: TurboPalsStack) => void) {
   dirs.push(outdir);
   const app = new cdk.App({ outdir, context: { ...cdkJson.context, ...lookups } });
   const stack = new TurboPalsStack(app, 'TurboPalsNag', {
-    env: { account: '061525506239', region: 'ap-northeast-2' },
+    env: { account: '123456789012', region: 'ap-northeast-2' },
     vpcId: 'vpc-0dfa5610180dfa628',
     cloudfrontPrefixListId: 'pl-22a6434b',
     imageDirectory: fileURLToPath(new URL('./fixtures/', import.meta.url)),

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib';
 import { AwsSolutionsChecks } from 'cdk-nag';
-import { CLOUDFRONT_PREFIX_LIST_ID, EXISTING_VPC_ID, STACK_NAME, TARGET_ACCOUNT, TARGET_REGION } from '../lib/settings.js';
+import { CLOUDFRONT_PREFIX_LIST_ID, EXISTING_VPC_ID, STACK_NAME, TARGET_REGION, pinnedLookups, targetAccount } from '../lib/settings.js';
 import { TurboPalsStack } from '../lib/stack.js';
 
-const app = new cdk.App();
+const app = new cdk.App({ context: pinnedLookups() });
 const context = (key: string): string | undefined => {
   const value: unknown = app.node.tryGetContext(key);
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
@@ -12,7 +12,7 @@ const context = (key: string): string | undefined => {
 
 new TurboPalsStack(app, STACK_NAME, {
   env: {
-    account: context('account') ?? TARGET_ACCOUNT,
+    account: context('account') ?? targetAccount(),
     region: context('region') ?? TARGET_REGION,
   },
   vpcId: context('vpcId') ?? EXISTING_VPC_ID,
@@ -21,7 +21,8 @@ new TurboPalsStack(app, STACK_NAME, {
   originSecretGeneration: Number(app.node.tryGetContext('originSecretGeneration') ?? 1),
   // `-c domainName=` (empty) serves only the default *.cloudfront.net hostname.
   domainName: context('domainName'),
-  certificateArn: context('certificateArn'),
+  // cdk.json carries the ARN without the account id.
+  certificateArn: context('certificateArn')?.replace('${DEPLOY_ACCOUNT_ID}', targetAccount()),
 });
 
 // cdk-nag 3 runs through CDK's policy-validation API (reported at synth; errors fail the synth).

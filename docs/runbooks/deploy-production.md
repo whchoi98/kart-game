@@ -11,7 +11,7 @@
 
 ## Overview
 
-Deploy the `TurboPalsStack` CDK stack (CloudFront, a CloudFront-only ALB, an ARM64 Fargate service in the existing VPC, the DynamoDB rankings table) to account `061525506239` in `ap-northeast-2`, then prove the live site with the scripted acceptance checks. There is no CI/CD pipeline: releases are deployed from a workstation with `npm run deploy`, which runs `cdk deploy --require-approval never --outputs-file cdk-outputs.json`.
+Deploy the `TurboPalsStack` CDK stack (CloudFront, a CloudFront-only ALB, an ARM64 Fargate service in the existing VPC, the DynamoDB rankings table) to account `123456789012` in `ap-northeast-2`, then prove the live site with the scripted acceptance checks. There is no CI/CD pipeline: releases are deployed from a workstation with `npm run deploy`, which runs `cdk deploy --require-approval never --outputs-file cdk-outputs.json`.
 
 `cdk deploy` builds the container image on the deploy host (`DockerImageAsset`, platform `linux/arm64`, the project root as the build context, `infra/lib/service.ts`), pushes it to the CDK bootstrap repository and updates the stack through CloudFormation. ECS replaces the tasks with a rolling update: the 2 running tasks keep serving (`minHealthyPercent 100`, `maxHealthyPercent 200`), and the deployment circuit breaker rolls the service back if the new tasks never become healthy.
 
@@ -32,9 +32,10 @@ flowchart LR
 
 | Requirement | How to check | Why |
 | --- | --- | --- |
-| AWS credentials for account `061525506239` | `aws sts get-caller-identity --query Account --output text` prints `061525506239` | The stack refuses any other account, region, VPC or prefix list at synth time (`infra/lib/stack.ts`) |
+| Target account in `.env.deploy` | The git-ignored file in the project root contains `DEPLOY_ACCOUNT_ID=<12 digits>` (the environment variable of the same name wins) | The repository is public, so the account id is not committed; `123456789012` in these docs is a placeholder. Synth stops without it (`targetAccount()` in `infra/lib/settings.ts`) |
+| AWS credentials for that account | `aws sts get-caller-identity --query Account --output text` prints the same `DEPLOY_ACCOUNT_ID` | The stack refuses any other account, region, VPC or prefix list at synth time (`infra/lib/stack.ts`) |
 | Region `ap-northeast-2` | Pinned in the `cdk.json` context; nothing to set | `verify-live` passes `--region ap-northeast-2` itself |
-| CDK bootstrap (qualifier `hnb659fds`) in `ap-northeast-2` | `aws ssm get-parameter --name /cdk-bootstrap/hnb659fds/version --region ap-northeast-2 --query Parameter.Value --output text` prints a version | Assets go to `cdk-hnb659fds-assets-061525506239-ap-northeast-2` and `cdk-hnb659fds-container-assets-061525506239-ap-northeast-2`. No `us-east-1` bootstrap is needed: the viewer certificate is imported, not created |
+| CDK bootstrap (qualifier `hnb659fds`) in `ap-northeast-2` | `aws ssm get-parameter --name /cdk-bootstrap/hnb659fds/version --region ap-northeast-2 --query Parameter.Value --output text` prints a version | Assets go to `cdk-hnb659fds-assets-123456789012-ap-northeast-2` and `cdk-hnb659fds-container-assets-123456789012-ap-northeast-2`. No `us-east-1` bootstrap is needed: the viewer certificate is imported, not created |
 | Node.js `>=22.12.0` | `node --version` | `package.json` engines; `scripts/setup.sh` enforces it |
 | Docker running and able to build `linux/arm64` | `docker info --format '{{.Architecture}}'` | CDK runs the Docker build itself. It is native on an arm64 host (the 1.0.0 deploy host is `aarch64`); an x86 host needs buildx with QEMU emulation. The Dockerfile build stage runs `npm ci` and `npm run build`, so the image does not use a local `dist/` |
 | AWS CLI v2, `jq`, `dig`, `curl`, `bash` | `command -v aws jq dig curl bash` | `verify-live` calls `aws`, `dig`, `curl` and `bash`; this runbook uses `jq` |
@@ -213,7 +214,7 @@ curl -s -o /dev/null -w '%{http_code}\n' --max-time 5 "http://$ALB/"
 
 ## 개요
 
-`TurboPalsStack` CDK 스택(CloudFront, CloudFront만 받는 ALB, 기존 VPC 안의 ARM64 Fargate 서비스, DynamoDB 랭킹 테이블)을 계정 `061525506239`의 `ap-northeast-2`에 배포하고, 스크립트로 된 인수 검사로 라이브 사이트를 확인합니다. CI/CD 파이프라인은 없습니다. 릴리스는 작업 머신에서 `npm run deploy`로 배포하며, 이 스크립트는 `cdk deploy --require-approval never --outputs-file cdk-outputs.json`을 실행합니다.
+`TurboPalsStack` CDK 스택(CloudFront, CloudFront만 받는 ALB, 기존 VPC 안의 ARM64 Fargate 서비스, DynamoDB 랭킹 테이블)을 계정 `123456789012`의 `ap-northeast-2`에 배포하고, 스크립트로 된 인수 검사로 라이브 사이트를 확인합니다. CI/CD 파이프라인은 없습니다. 릴리스는 작업 머신에서 `npm run deploy`로 배포하며, 이 스크립트는 `cdk deploy --require-approval never --outputs-file cdk-outputs.json`을 실행합니다.
 
 `cdk deploy`는 배포 머신에서 컨테이너 이미지를 빌드하고(`DockerImageAsset`, 플랫폼 `linux/arm64`, 빌드 컨텍스트는 프로젝트 루트, `infra/lib/service.ts`), CDK 부트스트랩 저장소에 푸시한 뒤 CloudFormation으로 스택을 갱신합니다. ECS는 롤링 업데이트로 태스크를 교체합니다. 기존 태스크 2개가 계속 요청을 받고(`minHealthyPercent 100`, `maxHealthyPercent 200`), 새 태스크가 끝내 정상 상태가 되지 않으면 배포 서킷 브레이커가 서비스를 되돌립니다.
 
@@ -234,9 +235,10 @@ flowchart LR
 
 | 요구 사항 | 확인 방법 | 이유 |
 | --- | --- | --- |
-| 계정 `061525506239`의 AWS 자격 증명 | `aws sts get-caller-identity --query Account --output text`가 `061525506239`를 출력 | 스택은 다른 계정, 리전, VPC, prefix list로는 synth 단계에서 거부합니다(`infra/lib/stack.ts`) |
+| `.env.deploy`의 대상 계정 | 프로젝트 루트의 이 파일(Git이 무시함)에 `DEPLOY_ACCOUNT_ID=<12자리>`가 있음. 같은 이름의 환경 변수가 있으면 그 값을 먼저 씀 | 공개 저장소라 계정 ID를 커밋하지 않습니다. 문서의 `123456789012`는 자리 표시자입니다. 값이 없으면 synth가 멈춥니다(`infra/lib/settings.ts`의 `targetAccount()`) |
+| 그 계정의 AWS 자격 증명 | `aws sts get-caller-identity --query Account --output text`가 같은 `DEPLOY_ACCOUNT_ID`를 출력 | 스택은 다른 계정, 리전, VPC, prefix list로는 synth 단계에서 거부합니다(`infra/lib/stack.ts`) |
 | 리전 `ap-northeast-2` | `cdk.json` context에 고정되어 있어 따로 설정할 것이 없음 | `verify-live`도 `--region ap-northeast-2`를 직접 넘깁니다 |
-| `ap-northeast-2`의 CDK 부트스트랩(qualifier `hnb659fds`) | `aws ssm get-parameter --name /cdk-bootstrap/hnb659fds/version --region ap-northeast-2 --query Parameter.Value --output text`가 버전을 출력 | 에셋은 `cdk-hnb659fds-assets-061525506239-ap-northeast-2`와 `cdk-hnb659fds-container-assets-061525506239-ap-northeast-2`로 올라갑니다. 뷰어 인증서는 새로 만들지 않고 가져오기만 하므로 `us-east-1` 부트스트랩은 필요 없습니다 |
+| `ap-northeast-2`의 CDK 부트스트랩(qualifier `hnb659fds`) | `aws ssm get-parameter --name /cdk-bootstrap/hnb659fds/version --region ap-northeast-2 --query Parameter.Value --output text`가 버전을 출력 | 에셋은 `cdk-hnb659fds-assets-123456789012-ap-northeast-2`와 `cdk-hnb659fds-container-assets-123456789012-ap-northeast-2`로 올라갑니다. 뷰어 인증서는 새로 만들지 않고 가져오기만 하므로 `us-east-1` 부트스트랩은 필요 없습니다 |
 | Node.js `>=22.12.0` | `node --version` | `package.json` engines 값이며 `scripts/setup.sh`가 검사합니다 |
 | 실행 중이고 `linux/arm64`를 빌드할 수 있는 Docker | `docker info --format '{{.Architecture}}'` | Docker 빌드는 CDK가 직접 실행합니다. arm64 호스트에서는 네이티브로 빌드되며(1.0.0을 배포한 호스트는 `aarch64`), x86 호스트에는 QEMU 에뮬레이션을 갖춘 buildx가 필요합니다. Dockerfile의 build 단계가 `npm ci`와 `npm run build`를 실행하므로 이미지는 로컬 `dist/`를 쓰지 않습니다 |
 | AWS CLI v2, `jq`, `dig`, `curl`, `bash` | `command -v aws jq dig curl bash` | `verify-live`가 `aws`, `dig`, `curl`, `bash`를 호출하고, 이 런북은 `jq`를 씁니다 |

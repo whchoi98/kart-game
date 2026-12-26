@@ -14,7 +14,7 @@ import { DeleteItemCommand, DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { runBotTimeTrial } from './sim-report.js';
 import { BEST_SORT_KEY, GHOST_SORT_KEY, LOG_CLAIM_SORT_KEY, bestKey, boardKey, ghostKey, logClaimKey, rankKey } from '../src/server/repository.js';
 import { logDigest } from '../src/server/validation.js';
-import { CLOUDFRONT_PREFIX_LIST_ID, EXISTING_VPC_ID, PRIVATE_SUBNET_IDS, PUBLIC_SUBNET_IDS, STACK_NAME, TARGET_REGION } from '../infra/lib/settings.js';
+import { CLOUDFRONT_PREFIX_LIST_ID, EXISTING_VPC_ID, PRIVATE_SUBNET_IDS, PUBLIC_SUBNET_IDS, PLACEHOLDER_ACCOUNT, STACK_NAME, TARGET_REGION, targetAccount } from '../infra/lib/settings.js';
 
 const REGION = TARGET_REGION;
 const args = process.argv.slice(2);
@@ -266,7 +266,9 @@ async function main(): Promise<void> {
   const failed = checks.filter(c => !c.ok);
   mkdirSync(path.dirname(OUT), { recursive: true });
   const build = (() => { try { return JSON.parse(readFileSync('dist/build.json', 'utf8')); } catch { return null; } })();
-  writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), siteUrl: o.SiteUrl, build, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2) + '\n');
+  // The report is committed to a public repository: keep the real account id out of it.
+  const report = JSON.stringify({ at: new Date().toISOString(), siteUrl: o.SiteUrl, build, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2);
+  writeFileSync(OUT, report.replaceAll(targetAccount(), PLACEHOLDER_ACCOUNT) + '\n');
   console.log(`\n${checks.length - failed.length}/${checks.length} checks passed → ${OUT}`);
   if (failed.length) process.exitCode = 1;
 }

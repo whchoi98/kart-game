@@ -16,9 +16,9 @@ Players use `https://my-kart.whchoi.net/`. It is an alternate domain name of the
 | Piece | Where | Value |
 | --- | --- | --- |
 | CDK context `domainName` | `cdk.json` | `my-kart.whchoi.net` |
-| CDK context `certificateArn` | `cdk.json` | `arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7` |
+| CDK context `certificateArn` | `cdk.json` | `arn:aws:acm:us-east-1:${DEPLOY_ACCOUNT_ID}:certificate/7d53182a-2a2a-4225-a319-4f94030561b7` |
 | Only authorised domain | `infra/lib/settings.ts` `CUSTOM_DOMAIN` | `my-kart.whchoi.net` |
-| Guards (synth fails otherwise) | `infra/lib/stack.ts` | both values or neither; domain equals `CUSTOM_DOMAIN`; ARN starts with `arn:aws:acm:us-east-1:061525506239:certificate/` |
+| Guards (synth fails otherwise) | `infra/lib/stack.ts` | both values or neither; domain equals `CUSTOM_DOMAIN`; ARN starts with `arn:aws:acm:us-east-1:<target account>:certificate/` |
 | Viewer TLS | `infra/lib/edge.ts` | alias, imported ACM certificate, `TLSv1.2_2021`, SNI (`sni-only`) |
 | API origin allow-list | `infra/lib/stack.ts` (container env) | `PUBLIC_ORIGIN=https://my-kart.whchoi.net`, `ALLOWED_ORIGINS=https://d374w2735k9eto.cloudfront.net` |
 | Public DNS | `whchoi.net` zone in another AWS account | `my-kart.whchoi.net CNAME d374w2735k9eto.cloudfront.net` |
@@ -27,7 +27,7 @@ Players use `https://my-kart.whchoi.net/`. It is an alternate domain name of the
 - `VIEWER_CERTIFICATE_ARN` in `infra/lib/settings.ts` holds the same ARN, but no code reads it: the deployed value comes from `cdk.json`. Keep the two in sync when the certificate changes.
 - `ALLOWED_ORIGINS` is the distribution's own domain name (a CloudFormation reference), so POST `/api/runs` works from both hostnames. Without a custom domain, `PUBLIC_ORIGIN` is the native hostname and `ALLOWED_ORIGINS` is not set.
 - The certificate covers `*.whchoi.net` only: one label under `whchoi.net` (for example `kart.whchoi.net`), not `whchoi.net` itself and not `a.b.whchoi.net`. A read-only check on 2026-10-18 showed `ISSUED`, DNS validation, expiry `2027-02-24T23:59:59Z`, renewal eligibility `ELIGIBLE`.
-- The authoritative `whchoi.net` zone lives in another AWS account (public name servers `ns-18.awsdns-02.com`, `ns-654.awsdns-17.net`, `ns-1237.awsdns-26.org`, `ns-1864.awsdns-41.co.uk`). Account `061525506239` also has a public hosted zone `whchoi.net.` (`Z08705193VYKYT9SGOSSX`), but it is not delegated: records there have no effect.
+- The authoritative `whchoi.net` zone lives in another AWS account (public name servers `ns-18.awsdns-02.com`, `ns-654.awsdns-17.net`, `ns-1237.awsdns-26.org`, `ns-1864.awsdns-41.co.uk`). Account `123456789012` also has a public hosted zone `whchoi.net.` (`Z08705193VYKYT9SGOSSX`), but it is not delegated: records there have no effect.
 
 ```mermaid
 flowchart LR
@@ -47,7 +47,7 @@ flowchart LR
 
 ## Prerequisites
 
-- Read access to account `061525506239` (CloudFront, ECS, CloudFormation, and ACM in `us-east-1`); for changes, the full deploy prerequisites in [deploy-production.md](./deploy-production.md).
+- Read access to account `123456789012` (CloudFront, ECS, CloudFormation, and ACM in `us-east-1`); for changes, the full deploy prerequisites in [deploy-production.md](./deploy-production.md).
 - For any DNS change: access to the AWS account that hosts the authoritative `whchoi.net` zone, or its owner. This account cannot change public DNS for `whchoi.net`.
 - `dig`, `curl`, `jq`. Run commands from the project root; `cdk-outputs.json` is written by the deploy and is git-ignored.
 
@@ -98,14 +98,14 @@ node tools/verify-live-pwa.mjs https://my-kart.whchoi.net
 
 ### 4. Change the domain
 
-1. Make sure a certificate covers the new name. `*.whchoi.net` covers one label under `whchoi.net`. For any other name, request a certificate in `us-east-1` in account `061525506239` (the stack guard rejects other regions and accounts), add its DNS validation record to the authoritative zone, and wait for `ISSUED`:
+1. Make sure a certificate covers the new name. `*.whchoi.net` covers one label under `whchoi.net`. For any other name, request a certificate in `us-east-1` in account `123456789012` (the stack guard rejects other regions and accounts), add its DNS validation record to the authoritative zone, and wait for `ISSUED`:
 
     ```bash
     NEW_DOMAIN=kart.whchoi.net
     aws acm request-certificate --domain-name "$NEW_DOMAIN" --validation-method DNS --region us-east-1
     ```
 
-2. Set the new name in `infra/lib/settings.ts` (`CUSTOM_DOMAIN`) and `cdk.json` (`domainName`). If the certificate changes, update `certificateArn` in `cdk.json` and `VIEWER_CERTIFICATE_ARN` in `infra/lib/settings.ts`.
+2. Set the new name in `infra/lib/settings.ts` (`CUSTOM_DOMAIN`) and `cdk.json` (`domainName`). If the certificate changes, update `certificateArn` in `cdk.json` and `VIEWER_CERTIFICATE_ARN` in `infra/lib/settings.ts`; keep the literal `${DEPLOY_ACCOUNT_ID}` in the account position (`infra/bin/app.ts` fills it in at synth).
 3. Update the tests that hard-code `my-kart.whchoi.net` in `test/infra/stack.test.ts` ("serves the custom domain with the us-east-1 certificate and TLS 1.2_2021", "rejects unauthorised domains and half-configured certificates"), then run `npx vitest run test/infra`.
 4. Review `npx cdk diff TurboPalsStack` (expect the distribution aliases and the task definition `PUBLIC_ORIGIN` to change) and deploy through [deploy-production.md](./deploy-production.md). The new task definition revision rolls out like any deploy.
 5. After the deploy has finished, create `<new name> CNAME d374w2735k9eto.cloudfront.net` in the authoritative zone, then delete the old CNAME. A CNAME that points at the distribution before the alias exists gets a CloudFront 403. The old hostname stops working when the deploy completes, because the stack configures exactly one alias.
@@ -172,9 +172,9 @@ ACM renews a DNS-validated certificate automatically only while its validation C
 | 구성 요소 | 위치 | 값 |
 | --- | --- | --- |
 | CDK context `domainName` | `cdk.json` | `my-kart.whchoi.net` |
-| CDK context `certificateArn` | `cdk.json` | `arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7` |
+| CDK context `certificateArn` | `cdk.json` | `arn:aws:acm:us-east-1:${DEPLOY_ACCOUNT_ID}:certificate/7d53182a-2a2a-4225-a319-4f94030561b7` |
 | 허용된 유일한 도메인 | `infra/lib/settings.ts` `CUSTOM_DOMAIN` | `my-kart.whchoi.net` |
-| 가드(어기면 synth 실패) | `infra/lib/stack.ts` | 두 값을 함께 쓰거나 둘 다 비움, 도메인은 `CUSTOM_DOMAIN`과 같아야 함, ARN은 `arn:aws:acm:us-east-1:061525506239:certificate/`로 시작 |
+| 가드(어기면 synth 실패) | `infra/lib/stack.ts` | 두 값을 함께 쓰거나 둘 다 비움, 도메인은 `CUSTOM_DOMAIN`과 같아야 함, ARN은 `arn:aws:acm:us-east-1:<대상 계정>:certificate/`로 시작 |
 | 뷰어 TLS | `infra/lib/edge.ts` | 대체 도메인, 가져온 ACM 인증서, `TLSv1.2_2021`, SNI(`sni-only`) |
 | API origin 허용 목록 | `infra/lib/stack.ts`(컨테이너 환경 변수) | `PUBLIC_ORIGIN=https://my-kart.whchoi.net`, `ALLOWED_ORIGINS=https://d374w2735k9eto.cloudfront.net` |
 | 공개 DNS | 다른 AWS 계정의 `whchoi.net` 존 | `my-kart.whchoi.net CNAME d374w2735k9eto.cloudfront.net` |
@@ -183,7 +183,7 @@ ACM renews a DNS-validated certificate automatically only while its validation C
 - `infra/lib/settings.ts`의 `VIEWER_CERTIFICATE_ARN`에도 같은 ARN이 있지만 이 값을 읽는 코드는 없습니다. 실제 배포 값은 `cdk.json`에서 옵니다. 인증서를 바꿀 때는 두 곳을 함께 맞춥니다.
 - `ALLOWED_ORIGINS`는 배포 자신의 도메인 이름(CloudFormation 참조)이라서 두 호스트 이름 모두에서 POST `/api/runs`가 동작합니다. 커스텀 도메인이 없으면 `PUBLIC_ORIGIN`은 기본 호스트 이름이 되고 `ALLOWED_ORIGINS`는 설정되지 않습니다.
 - 인증서는 `*.whchoi.net`만 포함합니다. `whchoi.net` 바로 아래 한 단계 이름(예: `kart.whchoi.net`)만 해당하며, `whchoi.net` 자체나 `a.b.whchoi.net`은 포함하지 않습니다. 2026-10-18 읽기 전용 조회 결과는 `ISSUED`, DNS 검증, 만료 `2027-02-24T23:59:59Z`, 갱신 자격 `ELIGIBLE`이었습니다.
-- 권한 있는 `whchoi.net` 존은 다른 AWS 계정에 있습니다(공개 네임서버 `ns-18.awsdns-02.com`, `ns-654.awsdns-17.net`, `ns-1237.awsdns-26.org`, `ns-1864.awsdns-41.co.uk`). 계정 `061525506239`에도 공개 호스팅 존 `whchoi.net.`(`Z08705193VYKYT9SGOSSX`)이 있지만 위임되지 않은 존이라 여기에 넣은 레코드는 아무 효과가 없습니다.
+- 권한 있는 `whchoi.net` 존은 다른 AWS 계정에 있습니다(공개 네임서버 `ns-18.awsdns-02.com`, `ns-654.awsdns-17.net`, `ns-1237.awsdns-26.org`, `ns-1864.awsdns-41.co.uk`). 계정 `123456789012`에도 공개 호스팅 존 `whchoi.net.`(`Z08705193VYKYT9SGOSSX`)이 있지만 위임되지 않은 존이라 여기에 넣은 레코드는 아무 효과가 없습니다.
 
 ```mermaid
 flowchart LR
@@ -203,7 +203,7 @@ flowchart LR
 
 ## 사전 요구 사항
 
-- 계정 `061525506239`의 읽기 권한(CloudFront, ECS, CloudFormation, `us-east-1`의 ACM). 변경 작업에는 [deploy-production.md](./deploy-production.md)의 배포 사전 요구 사항 전체가 필요합니다.
+- 계정 `123456789012`의 읽기 권한(CloudFront, ECS, CloudFormation, `us-east-1`의 ACM). 변경 작업에는 [deploy-production.md](./deploy-production.md)의 배포 사전 요구 사항 전체가 필요합니다.
 - DNS를 바꾸려면 권한 있는 `whchoi.net` 존이 있는 AWS 계정에 대한 접근 권한이나 그 계정 소유자의 협조가 필요합니다. 이 계정에서는 `whchoi.net`의 공개 DNS를 바꿀 수 없습니다.
 - `dig`, `curl`, `jq`. 명령은 프로젝트 루트에서 실행합니다. `cdk-outputs.json`은 배포가 만드는 파일이며 git이 무시합니다.
 
@@ -254,14 +254,14 @@ node tools/verify-live-pwa.mjs https://my-kart.whchoi.net
 
 ### 4. 도메인 변경
 
-1. 새 이름을 포함하는 인증서가 있는지 확인합니다. `*.whchoi.net`은 `whchoi.net` 아래 한 단계 이름만 포함합니다. 그 밖의 이름이면 계정 `061525506239`의 `us-east-1`에서 인증서를 요청하고(스택 가드가 다른 리전과 계정을 거부합니다), DNS 검증 레코드를 권한 있는 존에 넣은 뒤 `ISSUED`가 될 때까지 기다립니다.
+1. 새 이름을 포함하는 인증서가 있는지 확인합니다. `*.whchoi.net`은 `whchoi.net` 아래 한 단계 이름만 포함합니다. 그 밖의 이름이면 계정 `123456789012`의 `us-east-1`에서 인증서를 요청하고(스택 가드가 다른 리전과 계정을 거부합니다), DNS 검증 레코드를 권한 있는 존에 넣은 뒤 `ISSUED`가 될 때까지 기다립니다.
 
     ```bash
     NEW_DOMAIN=kart.whchoi.net
     aws acm request-certificate --domain-name "$NEW_DOMAIN" --validation-method DNS --region us-east-1
     ```
 
-2. 새 이름을 `infra/lib/settings.ts`(`CUSTOM_DOMAIN`)와 `cdk.json`(`domainName`)에 넣습니다. 인증서가 바뀌면 `cdk.json`의 `certificateArn`과 `infra/lib/settings.ts`의 `VIEWER_CERTIFICATE_ARN`도 고칩니다.
+2. 새 이름을 `infra/lib/settings.ts`(`CUSTOM_DOMAIN`)와 `cdk.json`(`domainName`)에 넣습니다. 인증서가 바뀌면 `cdk.json`의 `certificateArn`과 `infra/lib/settings.ts`의 `VIEWER_CERTIFICATE_ARN`도 고칩니다. 계정 자리에는 `${DEPLOY_ACCOUNT_ID}`를 그대로 둡니다(`infra/bin/app.ts`가 synth 때 채웁니다).
 3. `test/infra/stack.test.ts`에서 `my-kart.whchoi.net`을 하드코딩한 테스트("serves the custom domain with the us-east-1 certificate and TLS 1.2_2021", "rejects unauthorised domains and half-configured certificates")를 고치고 `npx vitest run test/infra`를 실행합니다.
 4. `npx cdk diff TurboPalsStack`을 검토하고(배포의 대체 도메인과 태스크 정의의 `PUBLIC_ORIGIN`이 바뀌어야 합니다) [deploy-production.md](./deploy-production.md)로 배포합니다. 새 태스크 정의 리비전은 일반 배포처럼 순차 교체됩니다.
 5. 배포가 끝난 뒤 권한 있는 존에 `<new name> CNAME d374w2735k9eto.cloudfront.net`을 만들고 이전 CNAME을 지웁니다. 대체 도메인이 배포에 붙기 전에 CNAME이 배포를 가리키면 CloudFront가 403을 돌려줍니다. 스택은 대체 도메인을 정확히 하나만 설정하므로, 배포가 끝나는 순간 이전 호스트 이름은 동작하지 않습니다.

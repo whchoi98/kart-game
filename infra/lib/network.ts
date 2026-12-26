@@ -1,11 +1,11 @@
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import { Construct } from 'constructs';
-import { AVAILABILITY_ZONES, EXISTING_VPC_ID, PRIVATE_SUBNET_IDS, PUBLIC_SUBNET_IDS } from './settings.js';
+import { AVAILABILITY_ZONES, EXISTING_VPC_ID, PLACEHOLDER_ACCOUNT, PRIVATE_SUBNET_IDS, PUBLIC_SUBNET_IDS } from './settings.js';
 
 /**
  * Imports the existing VPC; creates nothing. Subnets, routes, the internet
  * gateway and the NAT gateways all stay owned by the network team. Lookup
- * results come from the checked-in cdk.context.json.
+ * results come from the checked-in cdk.context.json (see pinnedLookups in settings.ts).
  */
 export class Network extends Construct {
   readonly vpc: ec2.IVpc;
@@ -29,7 +29,8 @@ export class Network extends Construct {
       const expectPlacement = (label: string, actual: string[], expected: readonly string[]) => {
         if (actual.join(',') !== [...expected].sort().join(',')) {
           throw new Error(`${label} subnets resolved to [${actual.join(', ')}], expected [${expected.join(', ')}]. ` +
-            'Refresh cdk.context.json (cdk context --clear) only after verifying the VPC routes.');
+            'Refresh cdk.context.json (cdk context --clear) only after verifying the VPC routes, ' +
+            `and replace the account id in it with ${PLACEHOLDER_ACCOUNT} before committing.`);
         }
       };
       expectPlacement('Public (ALB)', selected(this.publicSubnets), PUBLIC_SUBNET_IDS);

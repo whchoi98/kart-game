@@ -15,7 +15,6 @@
     ]
   },
   "context": {
-    "account": "061525506239",
     "region": "ap-northeast-2",
     "vpcId": "vpc-0dfa5610180dfa628",
     "cloudfrontPrefixListId": "pl-22a6434b",
@@ -33,6 +32,6 @@
     "@aws-cdk/core:validateSnapshotRemovalPolicy": true,
     "@aws-cdk/core:validateAgainstDefaultRules": true,
     "domainName": "my-kart.whchoi.net",
-    "certificateArn": "arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7"
+    "certificateArn": "arn:aws:acm:us-east-1:${DEPLOY_ACCOUNT_ID}:certificate/7d53182a-2a2a-4225-a319-4f94030561b7"
   }
 }

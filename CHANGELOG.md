@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Exclude `scripts`, `LICENSE`, `.editorconfig`, `.mcp.json`, `.mcp.json.example` and Markdown files in subdirectories (`**/*.md`) from the Docker build context (`.dockerignore` and `IMAGE_CONTEXT_EXCLUDE`)
+- Keep the AWS account id out of the repository: deployments read it from `DEPLOY_ACCOUNT_ID` or the git-ignored `.env.deploy`, and committed files use `123456789012`
 
 ## [1.0.0] - 2026-09-24
 
@@ -66,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Docker 빌드 컨텍스트에서 `scripts`, `LICENSE`, `.editorconfig`, `.mcp.json`, `.mcp.json.example`, 하위 디렉터리의 Markdown 파일(`**/*.md`) 제외 (`.dockerignore`, `IMAGE_CONTEXT_EXCLUDE`)
+- AWS 계정 ID를 저장소에서 제거. 배포는 `DEPLOY_ACCOUNT_ID`나 Git이 무시하는 `.env.deploy`에서 읽고, 커밋한 파일에는 `123456789012`를 사용
 
 ## [1.0.0] - 2026-09-24
 

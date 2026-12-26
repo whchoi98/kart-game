@@ -1,6 +1,6 @@
 # TURBO PALS GRAND PRIX — 인프라 & 운영 가이드
 
-> 대상 환경: 계정 `061525506239` · 리전 `ap-northeast-2`(서울) · 기존 VPC `vpc-0dfa5610180dfa628`(10.100.0.0/16)
+> 대상 환경: 계정 `123456789012`(자리 표시자, 실제 값은 `.env.deploy`) · 리전 `ap-northeast-2`(서울) · 기존 VPC `vpc-0dfa5610180dfa628`(10.100.0.0/16)
 > 스택: `TurboPalsStack` (AWS CDK v2, TypeScript) · 태그 `Project=turbo-pals`
 
 이 문서는 게임 서버(Fastify), 컨테이너 이미지, AWS CDK 스택의 구성과 보안 경계, 예상 비용, 배포·롤백·삭제 절차를 설명합니다.
@@ -147,7 +147,7 @@ DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:18765 npx vitest run test/server/reposit
 
 ## 5. 배포
 
-사전 조건: 대상 계정 자격 증명(`aws sts get-caller-identity`가 `061525506239`), CDK 부트스트랩 완료(`cdk-hnb659fds` 스택), Docker 실행 중(이미지는 `linux/arm64`로 빌드되므로 x86 호스트에서는 buildx/QEMU 필요).
+사전 조건: 대상 계정 자격 증명(`aws sts get-caller-identity`의 계정이 `.env.deploy`의 `DEPLOY_ACCOUNT_ID`와 같아야 함), CDK 부트스트랩 완료(`cdk-hnb659fds` 스택), Docker 실행 중(이미지는 `linux/arm64`로 빌드되므로 x86 호스트에서는 buildx/QEMU 필요).
 
 ```bash
 cd ~/my-project/kart-game

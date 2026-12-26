@@ -13,7 +13,7 @@
 Accepted (2026-09-24)
 
 ## Context
-- The only target is account `061525506239`, region `ap-northeast-2`. It already has the VPC `vpc-0dfa5610180dfa628` (`10.100.0.0/16`) with public and private subnets in `ap-northeast-2a` and `ap-northeast-2b`. The private subnets route `0.0.0.0/0` to the VPC's NAT gateways (`nat-00b8a70dc184a4d0c` in 2a, `nat-08379e076e2e6e234` in 2b). Other stacks also own VPC endpoints there: a read-only check on 2026-10-18 found S3 and DynamoDB gateway endpoints on both private route tables and `ecr.api`, `ecr.dkr` and `logs` interface endpoints with private DNS in the private subnets.
+- The only target is account `123456789012` (a placeholder; the real id comes from `.env.deploy`), region `ap-northeast-2`. It already has the VPC `vpc-0dfa5610180dfa628` (`10.100.0.0/16`) with public and private subnets in `ap-northeast-2a` and `ap-northeast-2b`. The private subnets route `0.0.0.0/0` to the VPC's NAT gateways (`nat-00b8a70dc184a4d0c` in 2a, `nat-08379e076e2e6e234` in 2b). Other stacks also own VPC endpoints there: a read-only check on 2026-10-18 found S3 and DynamoDB gateway endpoints on both private route tables and `ecr.api`, `ecr.dkr` and `logs` interface endpoints with private DNS in the private subnets.
 - Subnets, routes, the internet gateway and the NAT gateways stay owned by the network team (`infra/lib/network.ts`). The requirement was to reuse this VPC and its NAT gateways, not to build a network.
 - The server is one long-running Node.js process (Fastify) that serves the static client and the API and re-simulates time trials on worker threads ([ADR-001](ADR-001-deterministic-simulation-server-verification.md)). Rankings live in DynamoDB ([ADR-004](ADR-004-dynamodb-on-demand-leaderboard.md)); esbuild inlines every server dependency into a pure JavaScript bundle.
 
@@ -115,7 +115,7 @@ flowchart TB
 승인됨 (2026-09-24)
 
 ## 배경
-- 배포 대상은 계정 `061525506239`, 리전 `ap-northeast-2` 하나뿐입니다. 이 계정에는 이미 VPC `vpc-0dfa5610180dfa628`(`10.100.0.0/16`)이 있고 `ap-northeast-2a`와 `ap-northeast-2b`에 퍼블릭·프라이빗 서브넷이 있습니다. 프라이빗 서브넷의 `0.0.0.0/0` 경로는 VPC의 NAT 게이트웨이(2a의 `nat-00b8a70dc184a4d0c`, 2b의 `nat-08379e076e2e6e234`)로 향합니다. 다른 스택이 소유한 VPC 엔드포인트도 있습니다. 2026-10-18 읽기 전용 조회에서는 두 프라이빗 라우트 테이블에 S3와 DynamoDB 게이트웨이 엔드포인트가 붙어 있었고, 프라이빗 서브넷에 private DNS를 켠 `ecr.api`, `ecr.dkr`, `logs` 인터페이스 엔드포인트가 있었습니다.
+- 배포 대상은 계정 `123456789012`(자리 표시자, 실제 값은 `.env.deploy`), 리전 `ap-northeast-2` 하나뿐입니다. 이 계정에는 이미 VPC `vpc-0dfa5610180dfa628`(`10.100.0.0/16`)이 있고 `ap-northeast-2a`와 `ap-northeast-2b`에 퍼블릭·프라이빗 서브넷이 있습니다. 프라이빗 서브넷의 `0.0.0.0/0` 경로는 VPC의 NAT 게이트웨이(2a의 `nat-00b8a70dc184a4d0c`, 2b의 `nat-08379e076e2e6e234`)로 향합니다. 다른 스택이 소유한 VPC 엔드포인트도 있습니다. 2026-10-18 읽기 전용 조회에서는 두 프라이빗 라우트 테이블에 S3와 DynamoDB 게이트웨이 엔드포인트가 붙어 있었고, 프라이빗 서브넷에 private DNS를 켠 `ecr.api`, `ecr.dkr`, `logs` 인터페이스 엔드포인트가 있었습니다.
 - 서브넷, 라우트, 인터넷 게이트웨이, NAT 게이트웨이는 네트워크 팀 소유로 남습니다(`infra/lib/network.ts`). 요구 사항은 네트워크를 새로 만드는 것이 아니라 이 VPC와 NAT 게이트웨이를 재사용하는 것이었습니다.
 - 서버는 오래 실행되는 Node.js(Fastify) 프로세스 하나입니다. 정적 클라이언트와 API를 서빙하고, worker thread에서 타임 어택을 재시뮬레이션합니다([ADR-001](ADR-001-deterministic-simulation-server-verification.md)). 랭킹은 DynamoDB에 있고([ADR-004](ADR-004-dynamodb-on-demand-leaderboard.md)), esbuild가 서버 의존성을 모두 인라인해 순수 JavaScript 번들을 만듭니다.
 

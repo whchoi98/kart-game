@@ -14,7 +14,7 @@
 > [!WARNING]
 > This runbook destroys production. `https://my-kart.whchoi.net/` goes offline for every player, and the optional last phase permanently deletes the public leaderboard and every ghost. Run it only when the project owner has explicitly asked for the stack to be destroyed. Claude Code must never start it on its own initiative: the project settings (`.claude/settings.json`) deny `npx cdk destroy*`, `cdk destroy*`, `aws cloudformation delete-stack *`, `aws dynamodb delete-table *` and `aws secretsmanager delete-secret *`, and a human runs every destructive command below in their own terminal.
 
-The runbook deletes `TurboPalsStack` (account `061525506239`, `ap-northeast-2`), removes the custom-domain CNAME in the other AWS account and, only if the owner also asks for it, deletes what the stack retains on purpose. The existing VPC, its subnets and NAT gateways are not owned by the stack and stay untouched.
+The runbook deletes `TurboPalsStack` (account `123456789012`, `ap-northeast-2`), removes the custom-domain CNAME in the other AWS account and, only if the owner also asks for it, deletes what the stack retains on purpose. The existing VPC, its subnets and NAT gateways are not owned by the stack and stay untouched.
 
 ```mermaid
 flowchart TB
@@ -46,7 +46,7 @@ flowchart TB
 | Access log bucket (CloudFront `cloudfront/`, ALB `alb/`) | Retained (`RETAIN`); its lifecycle rule keeps expiring objects after 30 days; the TLS-only bucket policy is a separate resource and is deleted | `infra/lib/logs.ts` |
 | Origin-verify secret | Deleted; CloudFormation deletes secrets without a recovery window | `infra/lib/data.ts` |
 | App log group (`AppLogs`, 1 month) | Deleted, with all application logs | `infra/lib/service.ts` |
-| Container image | Stays in `cdk-hnb659fds-container-assets-061525506239-ap-northeast-2`, shared by every CDK app in this account and region | `infra/lib/service.ts` |
+| Container image | Stays in `cdk-hnb659fds-container-assets-123456789012-ap-northeast-2`, shared by every CDK app in this account and region | `infra/lib/service.ts` |
 | Container Insights performance log group | Created by Container Insights, not by the stack, so it stays | `infra/lib/service.ts` (`containerInsightsV2`) |
 | `*.whchoi.net` certificate in `us-east-1` | Imported, never owned; stays | `infra/lib/stack.ts` |
 
@@ -59,7 +59,7 @@ flowchart TB
 ## Prerequisites
 
 - The owner's explicit request, including a decision on the leaderboard: keep the retained table, or delete it in phase 5.
-- AWS credentials for account `061525506239` with permission to delete the stack's resources.
+- AWS credentials for account `123456789012` with permission to delete the stack's resources.
 - The repository with dependencies installed (`npm ci`): `cdk destroy` synthesizes the app first, including the account and region guards.
 - Access to the `whchoi.net` DNS zone in the other AWS account. The zone `Z08705193VYKYT9SGOSSX` in this account is not delegated, so changes there have no effect.
 - A human at the terminal for every destructive command. The deny rules are a guard rail, not a security boundary.
@@ -75,7 +75,7 @@ aws cloudformation describe-stacks --stack-name TurboPalsStack --region ap-north
 curl -s https://my-kart.whchoi.net/healthz
 ```
 
-The first command must print `061525506239`. Stop here unless the owner has confirmed the request for this stack.
+The first command must print the `DEPLOY_ACCOUNT_ID` of `.env.deploy`. Stop here unless the owner has confirmed the request for this stack.
 
 ### 2. Record names and back up what you want to keep
 
@@ -138,10 +138,11 @@ The bootstrap ECR repository is shared by every CDK app in this account and regi
 
 ```bash
 . test-results/teardown-names.txt
-IMAGE_TAG=$(aws ecr list-images --repository-name cdk-hnb659fds-container-assets-061525506239-ap-northeast-2 \
+ASSETS=cdk-hnb659fds-container-assets-$(aws sts get-caller-identity --query Account --output text)-ap-northeast-2
+IMAGE_TAG=$(aws ecr list-images --repository-name "$ASSETS" \
   --region ap-northeast-2 --query 'imageIds[].imageTag' --output text | tr '\t' '\n' | grep "^$IMAGE_PREFIX")
 echo "$IMAGE_TAG"
-aws ecr batch-delete-image --repository-name cdk-hnb659fds-container-assets-061525506239-ap-northeast-2 \
+aws ecr batch-delete-image --repository-name "$ASSETS" \
   --image-ids imageTag="$IMAGE_TAG" --region ap-northeast-2
 ```
 
@@ -179,7 +180,7 @@ There is no rollback. A deleted stack cannot be restored, and redeploying with [
 > [!WARNING]
 > 이 런북은 운영 환경을 삭제합니다. 모든 플레이어에게 `https://my-kart.whchoi.net/`이 중단되고, 선택 단계인 마지막 단계는 공개 리더보드와 모든 고스트를 영구히 지웁니다. 프로젝트 소유자가 스택 삭제를 명시적으로 요청했을 때만 실행합니다. Claude Code는 스스로 판단해 이 절차를 시작해서는 안 됩니다. 프로젝트 설정(`.claude/settings.json`)이 `npx cdk destroy*`, `cdk destroy*`, `aws cloudformation delete-stack *`, `aws dynamodb delete-table *`, `aws secretsmanager delete-secret *`를 거부하며, 아래의 파괴적인 명령은 모두 사람이 자신의 터미널에서 직접 실행합니다.
 
-이 런북은 `TurboPalsStack`(계정 `061525506239`, `ap-northeast-2`)을 삭제하고, 다른 AWS 계정에 있는 커스텀 도메인 CNAME을 지우며, 소유자가 추가로 요청한 경우에만 스택이 의도적으로 남기는 리소스까지 삭제합니다. 기존 VPC, 서브넷, NAT 게이트웨이는 이 스택 소유가 아니므로 건드리지 않습니다.
+이 런북은 `TurboPalsStack`(계정 `123456789012`, `ap-northeast-2`)을 삭제하고, 다른 AWS 계정에 있는 커스텀 도메인 CNAME을 지우며, 소유자가 추가로 요청한 경우에만 스택이 의도적으로 남기는 리소스까지 삭제합니다. 기존 VPC, 서브넷, NAT 게이트웨이는 이 스택 소유가 아니므로 건드리지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -211,7 +212,7 @@ flowchart TB
 | 액세스 로그 버킷(CloudFront `cloudfront/`, ALB `alb/`) | 남음(`RETAIN`). 수명 주기 규칙에 따라 객체는 계속 30일 뒤 만료됩니다. TLS 전용 버킷 정책은 별도 리소스라 삭제됩니다 | `infra/lib/logs.ts` |
 | 오리진 검증 시크릿 | 삭제됨. CloudFormation은 복구 대기 기간 없이 시크릿을 지웁니다 | `infra/lib/data.ts` |
 | 앱 로그 그룹(`AppLogs`, 1개월 보관) | 애플리케이션 로그와 함께 삭제됨 | `infra/lib/service.ts` |
-| 컨테이너 이미지 | `cdk-hnb659fds-container-assets-061525506239-ap-northeast-2`에 남음. 이 계정·리전의 모든 CDK 앱이 함께 쓰는 저장소입니다 | `infra/lib/service.ts` |
+| 컨테이너 이미지 | `cdk-hnb659fds-container-assets-123456789012-ap-northeast-2`에 남음. 이 계정·리전의 모든 CDK 앱이 함께 쓰는 저장소입니다 | `infra/lib/service.ts` |
 | Container Insights 성능 로그 그룹 | 스택이 아니라 Container Insights가 만든 것이라 남음 | `infra/lib/service.ts`(`containerInsightsV2`) |
 | `us-east-1`의 `*.whchoi.net` 인증서 | 가져오기만 했고 소유하지 않으므로 남음 | `infra/lib/stack.ts` |
 
@@ -224,7 +225,7 @@ flowchart TB
 ## 사전 요구 사항
 
 - 리더보드 처리 방침까지 포함한 소유자의 명시적 요청이 있어야 합니다. 남겨 둔 테이블을 유지할지, 5단계에서 지울지 정해 둡니다.
-- 스택 리소스를 삭제할 권한이 있는 계정 `061525506239`의 AWS 자격 증명이 필요합니다.
+- 스택 리소스를 삭제할 권한이 있는 계정 `123456789012`의 AWS 자격 증명이 필요합니다.
 - 의존성이 설치된(`npm ci`) 저장소가 필요합니다. `cdk destroy`는 계정·리전 가드를 포함해 앱을 먼저 합성합니다.
 - 다른 AWS 계정에 있는 `whchoi.net` DNS 영역에 접근할 수 있어야 합니다. 이 계정의 영역 `Z08705193VYKYT9SGOSSX`는 위임되지 않아 여기서 바꿔도 효과가 없습니다.
 - 파괴적인 명령마다 사람이 터미널 앞에 있어야 합니다. deny 규칙은 안전장치일 뿐 보안 경계가 아닙니다.
@@ -240,7 +241,7 @@ aws cloudformation describe-stacks --stack-name TurboPalsStack --region ap-north
 curl -s https://my-kart.whchoi.net/healthz
 ```
 
-첫 명령은 `061525506239`를 출력해야 합니다. 소유자가 이 스택에 대한 요청을 확인해 주지 않았다면 여기서 멈춥니다.
+첫 명령은 `.env.deploy`의 `DEPLOY_ACCOUNT_ID`를 출력해야 합니다. 소유자가 이 스택에 대한 요청을 확인해 주지 않았다면 여기서 멈춥니다.
 
 ### 2. 이름 기록과 보존할 데이터 백업
 
@@ -303,10 +304,11 @@ aws logs delete-log-group --log-group-name "/aws/ecs/containerinsights/$CLUSTER/
 
 ```bash
 . test-results/teardown-names.txt
-IMAGE_TAG=$(aws ecr list-images --repository-name cdk-hnb659fds-container-assets-061525506239-ap-northeast-2 \
+ASSETS=cdk-hnb659fds-container-assets-$(aws sts get-caller-identity --query Account --output text)-ap-northeast-2
+IMAGE_TAG=$(aws ecr list-images --repository-name "$ASSETS" \
   --region ap-northeast-2 --query 'imageIds[].imageTag' --output text | tr '\t' '\n' | grep "^$IMAGE_PREFIX")
 echo "$IMAGE_TAG"
-aws ecr batch-delete-image --repository-name cdk-hnb659fds-container-assets-061525506239-ap-northeast-2 \
+aws ecr batch-delete-image --repository-name "$ASSETS" \
   --image-ids imageTag="$IMAGE_TAG" --region ap-northeast-2
 ```
 

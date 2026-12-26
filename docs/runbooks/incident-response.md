@@ -45,7 +45,7 @@ Find out first who produced an error response:
 
 ## Prerequisites
 
-- Read-only AWS access to account `061525506239` (CloudFormation, ECS, ELBv2, CloudFront, CloudWatch Logs, Application Auto Scaling).
+- Read-only AWS access to account `123456789012` (CloudFormation, ECS, ELBv2, CloudFront, CloudWatch Logs, Application Auto Scaling).
 - `aws`, `jq`, `curl`, `dig`, and a checkout of the repository: run the commands from the project root (some read `cdk.json` or `cdk.out/`).
 - Set these shell variables once per shell. They come from the stack outputs, so they work on any machine (`cdk-outputs.json` exists only where the last deploy ran). The app log group has a CloudFormation-generated name; the stack owns exactly one `AWS::Logs::LogGroup`, so it is looked up by type.
 
@@ -323,7 +323,7 @@ flowchart LR
 
 ## 사전 요구 사항
 
-- 계정 `061525506239`의 읽기 전용 AWS 권한(CloudFormation, ECS, ELBv2, CloudFront, CloudWatch Logs, Application Auto Scaling).
+- 계정 `123456789012`의 읽기 전용 AWS 권한(CloudFormation, ECS, ELBv2, CloudFront, CloudWatch Logs, Application Auto Scaling).
 - `aws`, `jq`, `curl`, `dig`, 저장소 체크아웃. 일부 명령이 `cdk.json`이나 `cdk.out/`을 읽으므로 명령은 프로젝트 루트에서 실행합니다.
 - 셸마다 한 번씩 아래 변수를 설정합니다. 스택 출력값에서 가져오므로 어느 컴퓨터에서나 동작합니다(`cdk-outputs.json`은 마지막으로 배포한 컴퓨터에만 있습니다). 앱 로그 그룹 이름은 CloudFormation이 생성합니다. 스택에는 `AWS::Logs::LogGroup`이 하나뿐이므로 리소스 유형으로 찾습니다.
 

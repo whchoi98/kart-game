@@ -20,7 +20,7 @@
 - [ ] Environment variables: none are required locally. [.env.example](../.env.example) documents every variable; nothing loads a `.env` file automatically.
 - [ ] Optional: Docker, for the container image (`linux/arm64`; an x86 host needs buildx or QEMU) and for the DynamoDB Local tests.
 - [ ] Optional: Playwright Chromium, for `npm run qa:screens` and `tools/verify-live-pwa.mjs` (installed by `--with-browsers` below).
-- [ ] Only for deploys and live checks: the AWS CLI with credentials for account `061525506239`. Day-to-day development needs no AWS access.
+- [ ] Only for deploys and live checks: the AWS CLI with credentials for the target account, and that account id as `DEPLOY_ACCOUNT_ID=<12 digits>` in `.env.deploy` (git-ignored; `123456789012` in the docs is a placeholder). Day-to-day development needs no AWS access.
 
 ### 2. Setup
 
@@ -219,7 +219,7 @@ docker stop ddb
 - [ ] 환경 변수: 로컬에서는 필요하지 않습니다. 모든 변수는 [.env.example](../.env.example)에 정리되어 있으며, `.env` 파일을 자동으로 읽는 곳은 없습니다.
 - [ ] 선택: 컨테이너 이미지(`linux/arm64`, x86 호스트에서는 buildx나 QEMU 필요)와 DynamoDB Local 테스트에 쓸 Docker.
 - [ ] 선택: `npm run qa:screens`와 `tools/verify-live-pwa.mjs`에 쓸 Playwright Chromium(아래 `--with-browsers`로 설치).
-- [ ] 배포와 라이브 검사를 할 때만: 계정 `061525506239`의 자격 증명이 설정된 AWS CLI. 일상적인 개발에는 AWS 권한이 필요 없습니다.
+- [ ] 배포와 라이브 검사를 할 때만: 대상 계정의 자격 증명이 설정된 AWS CLI와, 그 계정 ID를 `DEPLOY_ACCOUNT_ID=<12자리>`로 적은 `.env.deploy`(Git이 무시함. 문서의 `123456789012`는 자리 표시자). 일상적인 개발에는 AWS 권한이 필요 없습니다.
 
 ### 2. 설정
 

@@ -1,8 +1,8 @@
 {
-  "vpc-provider:account=061525506239:filter.vpc-id=vpc-0dfa5610180dfa628:region=ap-northeast-2:returnAsymmetricSubnets=true": {
+  "vpc-provider:account=123456789012:filter.vpc-id=vpc-0dfa5610180dfa628:region=ap-northeast-2:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-0dfa5610180dfa628",
     "vpcCidrBlock": "10.100.0.0/16",
-    "ownerAccountId": "061525506239",
+    "ownerAccountId": "123456789012",
     "availabilityZones": [],
     "subnetGroups": [
       {

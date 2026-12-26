@@ -11,7 +11,7 @@
 
 ### 1. Overview
 
-The runtime infrastructure serves the game client, the leaderboard API and the time-trial verifier from one container image. CloudFront (HTTPS) is the only public entry. It forwards over HTTP to an internet-facing ALB that admits only CloudFront's origin-facing prefix list and forwards only requests that carry the `X-Origin-Verify` secret. Two to six ARM64 Fargate tasks run in the existing VPC's private subnets and reach ECR, CloudWatch Logs and DynamoDB over TCP 443 through the VPC's existing egress: VPC endpoints owned by other stacks where they exist, otherwise the default route through the existing NAT gateways. Everything belongs to the single CDK stack `TurboPalsStack` in account `061525506239`, region `ap-northeast-2`; the CDK code itself is described in [iac.md](iac.md).
+The runtime infrastructure serves the game client, the leaderboard API and the time-trial verifier from one container image. CloudFront (HTTPS) is the only public entry. It forwards over HTTP to an internet-facing ALB that admits only CloudFront's origin-facing prefix list and forwards only requests that carry the `X-Origin-Verify` secret. Two to six ARM64 Fargate tasks run in the existing VPC's private subnets and reach ECR, CloudWatch Logs and DynamoDB over TCP 443 through the VPC's existing egress: VPC endpoints owned by other stacks where they exist, otherwise the default route through the existing NAT gateways. Everything belongs to the single CDK stack `TurboPalsStack` in account `123456789012`, region `ap-northeast-2`; the CDK code itself is described in [iac.md](iac.md).
 
 ```mermaid
 flowchart LR
@@ -82,7 +82,7 @@ flowchart LR
 
 ### 1. 개요
 
-런타임 인프라는 컨테이너 이미지 하나로 게임 클라이언트, 리더보드 API, 타임 어택 검증기를 함께 서빙합니다. 외부에서 들어오는 길은 CloudFront(HTTPS) 하나뿐입니다. CloudFront는 HTTP로 internet-facing ALB에 요청을 넘기고, ALB는 CloudFront origin-facing prefix list에서 온 연결만 받으며 `X-Origin-Verify` 시크릿이 붙은 요청만 전달합니다. ARM64 Fargate 태스크 2~6개가 기존 VPC의 프라이빗 서브넷에서 돌고, VPC에 이미 있는 이그레스 경로로 TCP 443을 통해 ECR, CloudWatch Logs, DynamoDB에 접근합니다. 다른 스택이 소유한 VPC 엔드포인트가 있으면 그쪽을 타고, 없으면 기존 NAT 게이트웨이로 향하는 기본 경로를 탑니다. 모든 리소스는 계정 `061525506239`, 리전 `ap-northeast-2`의 CDK 스택 `TurboPalsStack` 하나에 속하며, CDK 코드 자체는 [iac.md](iac.md)에서 설명합니다.
+런타임 인프라는 컨테이너 이미지 하나로 게임 클라이언트, 리더보드 API, 타임 어택 검증기를 함께 서빙합니다. 외부에서 들어오는 길은 CloudFront(HTTPS) 하나뿐입니다. CloudFront는 HTTP로 internet-facing ALB에 요청을 넘기고, ALB는 CloudFront origin-facing prefix list에서 온 연결만 받으며 `X-Origin-Verify` 시크릿이 붙은 요청만 전달합니다. ARM64 Fargate 태스크 2~6개가 기존 VPC의 프라이빗 서브넷에서 돌고, VPC에 이미 있는 이그레스 경로로 TCP 443을 통해 ECR, CloudWatch Logs, DynamoDB에 접근합니다. 다른 스택이 소유한 VPC 엔드포인트가 있으면 그쪽을 타고, 없으면 기존 NAT 게이트웨이로 향하는 기본 경로를 탑니다. 모든 리소스는 계정 `123456789012`, 리전 `ap-northeast-2`의 CDK 스택 `TurboPalsStack` 하나에 속하며, CDK 코드 자체는 [iac.md](iac.md)에서 설명합니다.
 
 ```mermaid
 flowchart LR

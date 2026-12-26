@@ -39,7 +39,7 @@ The behaviour is pinned by the "origin secret rotation" tests in `test/infra/sta
 
 ## Prerequisites
 
-- AWS credentials for account `061525506239`: `aws sts get-caller-identity --query Account --output text` prints `061525506239`.
+- AWS credentials for the target account: `aws sts get-caller-identity --query Account --output text` prints the `DEPLOY_ACCOUNT_ID` of `.env.deploy`.
 - The normal deploy toolchain (Node.js 22.12 or later, `npm ci` done, Docker running, CDK bootstrap); see [deploy-production.md](./deploy-production.md).
 - A checkout of the deployed commit with no local changes, so that the deploy changes only the secrets, the listener rule and the distribution.
 - `jq` and `curl`.
@@ -185,7 +185,7 @@ flowchart LR
 
 ## 사전 요구 사항
 
-- 계정 `061525506239`의 AWS 자격 증명: `aws sts get-caller-identity --query Account --output text`가 `061525506239`를 출력해야 합니다.
+- 대상 계정의 AWS 자격 증명: `aws sts get-caller-identity --query Account --output text`가 `.env.deploy`의 `DEPLOY_ACCOUNT_ID`를 출력해야 합니다.
 - 일반 배포와 같은 도구 환경(Node.js 22.12 이상, `npm ci` 완료, Docker 실행 중, CDK 부트스트랩). [deploy-production.md](./deploy-production.md)를 참고합니다.
 - 로컬 변경이 없는, 배포된 커밋의 체크아웃. 그래야 배포가 시크릿, 리스너 규칙, 배포(distribution)만 바꿉니다.
 - `jq`와 `curl`.

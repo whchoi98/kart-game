@@ -181,7 +181,7 @@ bash .claude/hooks/secret-scan.sh --all
 bash test/harness/run-all.sh secret
 ```
 
-- The GitHub repository is public. Account id `061525506239`, VPC, subnet, NAT and security group ids, the prefix list, the distribution id and the certificate ARN appear in code and docs; this exposure is accepted because they are identifiers, not credentials, and access is governed by IAM. Never commit credentials, the origin secret value or `cdk-outputs.json`.
+- The GitHub repository is public. VPC, subnet, NAT and security group ids, the prefix list, the distribution id and the certificate id appear in code and docs; this exposure is accepted because they are identifiers, not credentials, and access is governed by IAM. The AWS account id is not committed: `123456789012` is a placeholder, and the real value comes from `DEPLOY_ACCOUNT_ID` or the git-ignored `.env.deploy` (`targetAccount()` in `infra/lib/settings.ts`). Never commit credentials, the account id, the origin secret value or `cdk-outputs.json`.
 
 ### 3. Key Decisions
 
@@ -386,7 +386,7 @@ bash .claude/hooks/secret-scan.sh --all
 bash test/harness/run-all.sh secret
 ```
 
-- GitHub 저장소는 공개되어 있습니다. 계정 ID `061525506239`, VPC·서브넷·NAT·보안 그룹 ID, prefix list, 배포 ID, 인증서 ARN이 코드와 문서에 나옵니다. 이들은 자격 증명이 아니라 식별자이고 접근은 IAM이 통제하므로 노출을 감수하기로 했습니다. 자격 증명, origin 시크릿 값, `cdk-outputs.json`은 절대 커밋하지 마십시오.
+- GitHub 저장소는 공개되어 있습니다. VPC·서브넷·NAT·보안 그룹 ID, prefix list, 배포 ID, 인증서 ID가 코드와 문서에 나옵니다. 이들은 자격 증명이 아니라 식별자이고 접근은 IAM이 통제하므로 노출을 감수하기로 했습니다. AWS 계정 ID는 커밋하지 않습니다. `123456789012`는 자리 표시자이고 실제 값은 `DEPLOY_ACCOUNT_ID`나 Git이 무시하는 `.env.deploy`에서 읽습니다(`infra/lib/settings.ts`의 `targetAccount()`). 자격 증명, 계정 ID, origin 시크릿 값, `cdk-outputs.json`은 절대 커밋하지 마십시오.
 
 ### 3. 주요 결정
 

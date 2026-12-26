@@ -6,7 +6,7 @@ import { AccessLogs } from './logs.js';
 import { Network } from './network.js';
 import { Service } from './service.js';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
-import { CLOUDFRONT_PREFIX_LIST_ID, CUSTOM_DOMAIN, EXISTING_VPC_ID, PROJECT_TAG, TARGET_ACCOUNT, TARGET_REGION } from './settings.js';
+import { CLOUDFRONT_PREFIX_LIST_ID, CUSTOM_DOMAIN, EXISTING_VPC_ID, PROJECT_TAG, TARGET_REGION, targetAccount } from './settings.js';
 
 export interface TurboPalsStackProps extends cdk.StackProps {
   readonly vpcId: string;
@@ -39,7 +39,8 @@ export class TurboPalsStack extends cdk.Stack {
       description: 'TURBO PALS GRAND PRIX - CloudFront, CloudFront-only ALB, private ARM64 Fargate (existing VPC/NAT), DynamoDB',
     });
     // Safety guards: this stack may only ever target the verified environment.
-    if (this.account !== TARGET_ACCOUNT) throw new Error(`TurboPalsStack must deploy to AWS account ${TARGET_ACCOUNT} (got ${this.account}).`);
+    const account = targetAccount();
+    if (this.account !== account) throw new Error(`TurboPalsStack must deploy to AWS account ${account} (got ${this.account}).`);
     if (this.region !== TARGET_REGION) throw new Error(`TurboPalsStack must deploy to region ${TARGET_REGION} (got ${this.region}).`);
     if (props.vpcId !== EXISTING_VPC_ID) throw new Error(`TurboPalsStack may only use the existing VPC ${EXISTING_VPC_ID} (got ${props.vpcId}).`);
     if (props.cloudfrontPrefixListId !== CLOUDFRONT_PREFIX_LIST_ID) {
@@ -47,7 +48,7 @@ export class TurboPalsStack extends cdk.Stack {
     }
     if (!!props.domainName !== !!props.certificateArn) throw new Error('domainName and certificateArn must be configured together.');
     if (props.domainName && props.domainName !== CUSTOM_DOMAIN) throw new Error(`Only the custom domain ${CUSTOM_DOMAIN} is authorised (got ${props.domainName}).`);
-    if (props.certificateArn && !props.certificateArn.startsWith(`arn:aws:acm:us-east-1:${TARGET_ACCOUNT}:certificate/`)) {
+    if (props.certificateArn && !props.certificateArn.startsWith(`arn:aws:acm:us-east-1:${account}:certificate/`)) {
       throw new Error('CloudFront needs an existing us-east-1 ACM certificate in the target account.');
     }
     cdk.Tags.of(this).add('Project', PROJECT_TAG);

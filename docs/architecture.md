@@ -333,7 +333,7 @@ The server accepts a time trial only if re-simulating its input log reproduces t
 Details, security boundaries and cost estimates are in [infra.md](infra.md) (Korean).
 
 ### Deployment Region
-- `ap-northeast-2` (Asia Pacific, Seoul), account `061525506239`, existing VPC `vpc-0dfa5610180dfa628` (`10.100.0.0/16`) in `ap-northeast-2a` and `ap-northeast-2b`.
+- `ap-northeast-2` (Asia Pacific, Seoul), account `123456789012` (a placeholder; the real id comes from `.env.deploy`), existing VPC `vpc-0dfa5610180dfa628` (`10.100.0.0/16`) in `ap-northeast-2a` and `ap-northeast-2b`.
 - CloudFront is global (PriceClass 200). The viewer certificate (`*.whchoi.net`) is an existing ACM certificate in `us-east-1`; the stack imports it and creates none.
 
 ### Modules / Resources
@@ -719,7 +719,7 @@ export class GhostPlayer {
 세부 구성, 보안 경계, 예상 비용은 [infra.md](infra.md)에 있습니다.
 
 ### 배포 리전
-- `ap-northeast-2`(아시아 태평양, 서울), 계정 `061525506239`, 기존 VPC `vpc-0dfa5610180dfa628`(`10.100.0.0/16`)의 `ap-northeast-2a`와 `ap-northeast-2b`를 씁니다.
+- `ap-northeast-2`(아시아 태평양, 서울), 계정 `123456789012`(자리 표시자, 실제 값은 `.env.deploy`), 기존 VPC `vpc-0dfa5610180dfa628`(`10.100.0.0/16`)의 `ap-northeast-2a`와 `ap-northeast-2b`를 씁니다.
 - CloudFront는 글로벌 서비스입니다(PriceClass 200). 뷰어 인증서(`*.whchoi.net`)는 `us-east-1` ACM에 이미 있는 인증서이며, 스택은 이를 가져다 쓸 뿐 새로 만들지 않습니다.
 
 ### 모듈 / 리소스

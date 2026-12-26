@@ -17,7 +17,7 @@
     {
       "name": "ALB exists in the existing VPC",
       "ok": true,
-      "detail": "arn:aws:elasticloadbalancing:ap-northeast-2:061525506239:loadbalancer/app/TurboP-Compu-AThHeODcrias/62f29e563c847a53"
+      "detail": "arn:aws:elasticloadbalancing:ap-northeast-2:123456789012:loadbalancer/app/TurboP-Compu-AThHeODcrias/62f29e563c847a53"
     },
     {
       "name": "ALB is internet-facing in the public subnets",

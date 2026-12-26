@@ -105,10 +105,11 @@ inspect the live AWS account; `npm run verify:live` covers live state and is run
    from `Dockerfile` (the `?debug` hook must not ship); `.dockerignore` keeps `.env*`, keys, `.npmrc`, `.claude`
    and docs out of the image.
 9. **Public-repo exposure**: the repository is public (`https://github.com/whchoi98/kart-game`). Known and
-   accepted, not secrets: the AWS account ID `061525506239`, region, VPC, subnet, route table, NAT and security
+   accepted, not secrets: the region, VPC, subnet, route table, NAT and security
    group IDs, the prefix list, the ACM certificate ARN, the distribution ID and domains, the ALB DNS name and the
    cluster, service and table names in `cdk.json`, `cdk.context.json`, `infra/lib/settings.ts`, `docs/quality/*.json`
-   and the docs. Report them at most as Info; never as `[SECRET]`.
+   and the docs. Report them at most as Info; never as `[SECRET]`. The AWS account ID is not in this list: committed
+   files use the placeholder `123456789012`, and any other 12-digit account ID in a tracked file is a Warning.
 
 ## Output Schema
 

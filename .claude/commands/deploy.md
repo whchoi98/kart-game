@@ -6,7 +6,7 @@ argument-hint: "[expected version, e.g. 1.1.0]"
 
 # Deploy
 
-Build and deploy TURBO PALS GRAND PRIX (stack `TurboPalsStack`, account `061525506239`, region `ap-northeast-2`).
+Build and deploy TURBO PALS GRAND PRIX (stack `TurboPalsStack`, account from `.env.deploy`, region `ap-northeast-2`).
 The Docker image (linux/arm64) is built locally from the repository and the CDK app deploys CloudFront, the ALB,
 ECS Fargate, DynamoDB and the origin secret together.
 
@@ -23,9 +23,10 @@ runbook and tell the user. Stop at the first failed check and report it.
 3. Version: read `package.json`; if an expected version was given above, it must equal `version`.
 4. Toolchain: `node --version` should satisfy `engines` (>= 22.12.0; older Node prints an AWS SDK
    NodeVersionSupportWarning - warn, do not block). `docker info --format '{{.ServerVersion}}'` succeeds.
-5. Account: `aws sts get-caller-identity --query Account --output text` prints `061525506239`. The stack env is
-   pinned to that account and `ap-northeast-2` through `cdk.json` context (and `infra/lib/stack.ts` throws for
-   any other value), so credentials for another account only fail later, at deploy time.
+5. Account: `aws sts get-caller-identity --query Account --output text` prints the `DEPLOY_ACCOUNT_ID` of `.env.deploy`
+   (git-ignored; synth stops when neither that file nor the variable exists). The stack env is pinned to that account
+   and to `ap-northeast-2` (`infra/lib/stack.ts` throws for any other value), so credentials for another account only
+   fail later, at deploy time.
 6. Tests:
    ```bash
    npm run typecheck

@@ -38,8 +38,8 @@ flowchart TB
   compute -->|ALB and secret reference| edge
 ```
 
-- **Entry** (`infra/bin/app.ts`): reads the context keys `account`, `region`, `vpcId`, `cloudfrontPrefixListId`, `originSecretGeneration`, `domainName` and `certificateArn`. A missing or blank `account`, `region`, `vpcId` or `cloudfrontPrefixListId` falls back to `infra/lib/settings.ts`; a blank `domainName` or `certificateArn` counts as unset (no custom domain); `originSecretGeneration` is converted with `Number()` and defaults to 1. It then registers `AwsSolutionsChecks` (`verbose`, `writeSuppressionsToCloudFormation`) through `cdk.Validations.of(app).addPlugins(...)`, so a violation fails `cdk synth`.
-- **Stack guards** (`infra/lib/stack.ts`): the constructor throws unless account is `061525506239`, region is `ap-northeast-2`, VPC is `vpc-0dfa5610180dfa628` and prefix list is `pl-22a6434b`. `domainName` and `certificateArn` must be set together, the domain must be `my-kart.whchoi.net`, and the certificate ARN must start with `arn:aws:acm:us-east-1:061525506239:certificate/`. Every resource is tagged `Project=turbo-pals`.
+- **Entry** (`infra/bin/app.ts`): reads the context keys `account`, `region`, `vpcId`, `cloudfrontPrefixListId`, `originSecretGeneration`, `domainName` and `certificateArn`. A missing or blank `account`, `region`, `vpcId` or `cloudfrontPrefixListId` falls back to `infra/lib/settings.ts` (for `account`: `targetAccount()`, which reads `DEPLOY_ACCOUNT_ID` or the git-ignored `.env.deploy`, because the account id is not committed); `${DEPLOY_ACCOUNT_ID}` in `certificateArn` is replaced with that account; a blank `domainName` or `certificateArn` counts as unset (no custom domain); `originSecretGeneration` is converted with `Number()` and defaults to 1. It then registers `AwsSolutionsChecks` (`verbose`, `writeSuppressionsToCloudFormation`) through `cdk.Validations.of(app).addPlugins(...)`, so a violation fails `cdk synth`.
+- **Stack guards** (`infra/lib/stack.ts`): the constructor throws unless account is `targetAccount()`, region is `ap-northeast-2`, VPC is `vpc-0dfa5610180dfa628` and prefix list is `pl-22a6434b`. `domainName` and `certificateArn` must be set together, the domain must be `my-kart.whchoi.net`, and the certificate ARN must start with `arn:aws:acm:us-east-1:<target account>:certificate/`. Every resource is tagged `Project=turbo-pals`.
 - **Assembly**: `Network` → `Data` → `AccessLogs` → `Service` (construct id `Compute`) → `Edge`. The certificate is imported with `Certificate.fromCertificateArn`, never created. The distribution depends on the listener rule (`originRule`) so a rotated secret is accepted by the ALB before CloudFront sends it. `PUBLIC_ORIGIN` (and, with a custom domain, `ALLOWED_ORIGINS`) is added to the container afterwards with `addEnvironment`; the distribution references the ALB but never the task definition, which avoids a dependency cycle.
 - **Outputs**: `SiteUrl`, `NativeSiteUrl`, `DistributionId`, `AlbDnsName`, `ClusterName`, `ServiceName`, `TableName`. `npm run deploy` writes them to the git-ignored `cdk-outputs.json`.
 
@@ -65,7 +65,7 @@ npx cdk deploy TurboPalsStack -c originSecretGeneration=2 --outputs-file cdk-out
 | Service construct | `infra/lib/service.ts` | Security groups, ALB, listener, `FromCloudFront` rule, target group, linux/arm64 `DockerImageAsset`, cluster, log group, task definition, Fargate service, scaling; exports `IMAGE_CONTEXT_EXCLUDE` |
 | Edge construct | `infra/lib/edge.ts` | `ViewerIp` function, `SecurityHeaders` policy, `ImmutableAssets` cache policy, `AssetOriginRequest` policy, distribution; exports `VIEWER_IP_FUNCTION_CODE` |
 | CDK config | `cdk.json` | `app` command, `watch` globs, context: target environment, 13 feature flags, `domainName`, `certificateArn` |
-| Lookup cache | `cdk.context.json` | Checked-in result of the VPC lookup (CIDR `10.100.0.0/16`) |
+| Lookup cache | `cdk.context.json` | Checked-in result of the VPC lookup (CIDR `10.100.0.0/16`), keyed by the placeholder account `123456789012`; `pinnedLookups()` re-keys it to the target account at synth |
 | TypeScript config | `infra/tsconfig.json` | NodeNext, strict, `noEmit`; includes `infra/bin`, `infra/lib` and `test/infra` |
 | Template tests | `test/infra/stack.test.ts` | 31 tests: network ownership, security-group rules, origin authentication, secret rotation, compute, data, edge, outputs, tags and guards |
 | cdk-nag tests | `test/infra/nag.test.ts` | 2 tests: clean synth with only the justified acknowledgements; a deliberately non-compliant bucket fails with `AwsSolutions-S10` |
@@ -78,7 +78,7 @@ Change rules:
 - Never rename the generation-1 secret's logical id `OriginVerify` (CloudFormation would replace the secret). After a rotation deploy, record `"originSecretGeneration": 2` (or the new value) in the `cdk.json` context so the next plain deploy does not roll it back.
 - To serve only the default `*.cloudfront.net` hostname, pass both `-c domainName=` and `-c certificateArn=`; clearing only one trips the "configured together" guard because `cdk.json` sets both.
 - `VIEWER_CERTIFICATE_ARN` in `infra/lib/settings.ts` is exported but unused; the ARN that reaches the stack comes from the `certificateArn` context.
-- Refresh `cdk.context.json` (`cdk context --clear`) only after verifying the VPC routes; `network.ts` rejects a lookup whose subnets differ from settings.
+- Refresh `cdk.context.json` (`cdk context --clear`) only after verifying the VPC routes, and replace the account id the CLI writes with `123456789012` before committing; `network.ts` rejects a lookup whose subnets differ from settings.
 - A new output must also be added to the sorted output list in `test/infra/stack.test.ts`. New security-group rules break the three security-group tests and live checks 4 and 11 of `tools/verify-live.ts`.
 - `IMAGE_CONTEXT_EXCLUDE` and `.dockerignore` must list the same patterns in the same order. The excludes decide the image asset hash, which appears in `APP_VERSION` after the `+`; `tools/*` is excluded except `tools/build.mjs`, so other tooling changes do not rebuild the image.
 
@@ -142,8 +142,8 @@ flowchart TB
   compute -->|ALB and secret reference| edge
 ```
 
-- **진입점** (`infra/bin/app.ts`): context 키 `account`, `region`, `vpcId`, `cloudfrontPrefixListId`, `originSecretGeneration`, `domainName`, `certificateArn`을 읽습니다. `account`, `region`, `vpcId`, `cloudfrontPrefixListId`가 없거나 빈 문자열이면 `infra/lib/settings.ts`의 상수를 씁니다. `domainName`이나 `certificateArn`이 빈 문자열이면 값이 없는 것으로 보고 커스텀 도메인을 붙이지 않습니다. `originSecretGeneration`은 `Number()`로 변환하며 기본값은 1입니다. 그다음 `cdk.Validations.of(app).addPlugins(...)`로 `AwsSolutionsChecks`(`verbose`, `writeSuppressionsToCloudFormation`)를 등록하므로, 위반이 있으면 `cdk synth`가 실패합니다.
-- **스택 가드** (`infra/lib/stack.ts`): 계정이 `061525506239`, 리전이 `ap-northeast-2`, VPC가 `vpc-0dfa5610180dfa628`, prefix list가 `pl-22a6434b`가 아니면 생성자가 예외를 던집니다. `domainName`과 `certificateArn`은 함께 설정해야 하고, 도메인은 `my-kart.whchoi.net`이어야 하며, 인증서 ARN은 `arn:aws:acm:us-east-1:061525506239:certificate/`로 시작해야 합니다. 모든 리소스에는 `Project=turbo-pals` 태그가 붙습니다.
+- **진입점** (`infra/bin/app.ts`): context 키 `account`, `region`, `vpcId`, `cloudfrontPrefixListId`, `originSecretGeneration`, `domainName`, `certificateArn`을 읽습니다. `account`, `region`, `vpcId`, `cloudfrontPrefixListId`가 없거나 빈 문자열이면 `infra/lib/settings.ts`의 값을 씁니다. 계정 ID는 커밋하지 않으므로 `account`는 `targetAccount()`가 `DEPLOY_ACCOUNT_ID`나 Git이 무시하는 `.env.deploy`에서 읽습니다. `certificateArn`의 `${DEPLOY_ACCOUNT_ID}`도 이 계정으로 바꿉니다. `domainName`이나 `certificateArn`이 빈 문자열이면 값이 없는 것으로 보고 커스텀 도메인을 붙이지 않습니다. `originSecretGeneration`은 `Number()`로 변환하며 기본값은 1입니다. 그다음 `cdk.Validations.of(app).addPlugins(...)`로 `AwsSolutionsChecks`(`verbose`, `writeSuppressionsToCloudFormation`)를 등록하므로, 위반이 있으면 `cdk synth`가 실패합니다.
+- **스택 가드** (`infra/lib/stack.ts`): 계정이 `targetAccount()`, 리전이 `ap-northeast-2`, VPC가 `vpc-0dfa5610180dfa628`, prefix list가 `pl-22a6434b`가 아니면 생성자가 예외를 던집니다. `domainName`과 `certificateArn`은 함께 설정해야 하고, 도메인은 `my-kart.whchoi.net`이어야 하며, 인증서 ARN은 `arn:aws:acm:us-east-1:<대상 계정>:certificate/`로 시작해야 합니다. 모든 리소스에는 `Project=turbo-pals` 태그가 붙습니다.
 - **조립 순서**: `Network` → `Data` → `AccessLogs` → `Service`(construct id `Compute`) → `Edge`. 인증서는 `Certificate.fromCertificateArn`으로 가져오기만 하고 새로 만들지 않습니다. 배포(distribution)는 리스너 규칙(`originRule`)에 의존하므로, 시크릿을 회전하면 CloudFront가 새 값을 보내기 전에 ALB가 먼저 그 값을 받아들입니다. `PUBLIC_ORIGIN`(커스텀 도메인이 있으면 `ALLOWED_ORIGINS`도)은 나중에 `addEnvironment`로 컨테이너에 넣습니다. 배포는 ALB만 참조하고 태스크 정의는 참조하지 않으므로 의존성 순환이 생기지 않습니다.
 - **출력값**: `SiteUrl`, `NativeSiteUrl`, `DistributionId`, `AlbDnsName`, `ClusterName`, `ServiceName`, `TableName`. `npm run deploy`는 이 값을 git에서 제외된 `cdk-outputs.json`에 씁니다.
 
@@ -169,7 +169,7 @@ npx cdk deploy TurboPalsStack -c originSecretGeneration=2 --outputs-file cdk-out
 | Service construct | `infra/lib/service.ts` | 보안 그룹, ALB, 리스너, `FromCloudFront` 규칙, 타깃 그룹, linux/arm64 `DockerImageAsset`, 클러스터, 로그 그룹, 태스크 정의, Fargate 서비스, 스케일링. `IMAGE_CONTEXT_EXCLUDE`를 export합니다 |
 | Edge construct | `infra/lib/edge.ts` | `ViewerIp` 함수, `SecurityHeaders` 정책, `ImmutableAssets` 캐시 정책, `AssetOriginRequest` 정책, 배포. `VIEWER_IP_FUNCTION_CODE`를 export합니다 |
 | CDK 설정 | `cdk.json` | `app` 명령, `watch` 패턴, context(대상 환경, feature flag 13개, `domainName`, `certificateArn`) |
-| lookup 캐시 | `cdk.context.json` | 체크인된 VPC lookup 결과(CIDR `10.100.0.0/16`) |
+| lookup 캐시 | `cdk.context.json` | 체크인된 VPC lookup 결과(CIDR `10.100.0.0/16`). 키의 계정은 자리 표시자 `123456789012`이고 synth 때 `pinnedLookups()`가 대상 계정으로 바꿉니다 |
 | TypeScript 설정 | `infra/tsconfig.json` | NodeNext, strict, `noEmit`. `infra/bin`, `infra/lib`, `test/infra`를 포함합니다 |
 | 템플릿 테스트 | `test/infra/stack.test.ts` | 테스트 31개. 네트워크 소유 여부, 보안 그룹 규칙, 오리진 인증, 시크릿 회전, 컴퓨트, 데이터, 엣지, 출력값, 태그, 가드를 검사합니다 |
 | cdk-nag 테스트 | `test/infra/nag.test.ts` | 테스트 2개. 정당한 acknowledgement만으로 synth가 통과하는지, 일부러 규칙을 어긴 버킷이 `AwsSolutions-S10`으로 실패하는지 확인합니다 |
@@ -182,7 +182,7 @@ npx cdk deploy TurboPalsStack -c originSecretGeneration=2 --outputs-file cdk-out
 - 세대 1 시크릿의 logical id `OriginVerify`는 절대 바꾸지 않습니다(바꾸면 CloudFormation이 시크릿을 교체합니다). 회전 배포가 끝나면 `cdk.json` context에 `"originSecretGeneration": 2`(또는 새 값)를 기록해야 다음 일반 배포가 회전을 되돌리지 않습니다.
 - 기본 `*.cloudfront.net` 호스트명만 서빙하려면 `-c domainName=`과 `-c certificateArn=`을 함께 넘깁니다. `cdk.json`에 둘 다 들어 있으므로 하나만 비우면 "configured together" 가드에 걸립니다.
 - `infra/lib/settings.ts`의 `VIEWER_CERTIFICATE_ARN`은 export만 되고 쓰이지 않습니다. 스택에 실제로 들어가는 ARN은 `certificateArn` context 값입니다.
-- `cdk.context.json`은 VPC 라우트를 확인한 뒤에만 갱신합니다(`cdk context --clear`). `network.ts`는 서브넷이 settings와 다른 lookup 결과를 거부합니다.
+- `cdk.context.json`은 VPC 라우트를 확인한 뒤에만 갱신하고(`cdk context --clear`) CLI가 적은 계정 ID는 커밋 전에 `123456789012`로 바꿉니다. `network.ts`는 서브넷이 settings와 다른 lookup 결과를 거부합니다.
 - 출력값을 새로 만들면 `test/infra/stack.test.ts`의 정렬된 출력 목록도 고칩니다. 보안 그룹 규칙을 추가하면 보안 그룹 테스트 3개와 `tools/verify-live.ts`의 라이브 체크 4, 11이 깨집니다.
 - `IMAGE_CONTEXT_EXCLUDE`와 `.dockerignore`는 같은 패턴을 같은 순서로 나열해야 합니다. 제외 목록이 이미지 asset 해시를 결정하고, 이 해시가 `APP_VERSION`의 `+` 뒤에 붙습니다. `tools/*`는 `tools/build.mjs`만 빼고 제외되므로 다른 도구를 바꿔도 이미지는 다시 빌드되지 않습니다.
 

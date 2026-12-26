@@ -13,7 +13,8 @@ type Resource = { Type: string; Properties: Record<string, any>; DeletionPolicy?
 
 const cdkJson = JSON.parse(readFileSync(new URL('../../cdk.json', import.meta.url), 'utf8')) as { context: Record<string, unknown> };
 const lookups = JSON.parse(readFileSync(new URL('../../cdk.context.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-const ENV = { account: '061525506239', region: 'ap-northeast-2' };
+const ENV = { account: '123456789012', region: 'ap-northeast-2' };
+process.env.DEPLOY_ACCOUNT_ID = ENV.account;
 const PUBLIC_SUBNETS = ['subnet-08486a1e618b1991e', 'subnet-0c161777c4031c320'];
 const PRIVATE_SUBNETS = ['subnet-07b1e65682847dce9', 'subnet-095297380cd45e1eb'];
 const FIXTURE_IMAGE = fileURLToPath(new URL('./fixtures/', import.meta.url));
@@ -414,7 +415,7 @@ describe('stack contract', () => {
   });
 
   it('serves the custom domain with the us-east-1 certificate and TLS 1.2_2021', () => {
-    const cert = 'arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7';
+    const cert = 'arn:aws:acm:us-east-1:123456789012:certificate/7d53182a-2a2a-4225-a319-4f94030561b7';
     const custom = synth({ domainName: 'my-kart.whchoi.net', certificateArn: cert }).template;
     const dist = Object.values(custom.findResources('AWS::CloudFront::Distribution'))[0] as Resource;
     const cfg = dist.Properties.DistributionConfig as Record<string, any>;
@@ -429,10 +430,10 @@ describe('stack contract', () => {
   });
 
   it('rejects unauthorised domains and half-configured certificates', () => {
-    const cert = 'arn:aws:acm:us-east-1:061525506239:certificate/x';
+    const cert = 'arn:aws:acm:us-east-1:123456789012:certificate/x';
     expect(() => synth({ domainName: 'evil.example.com', certificateArn: cert })).toThrow(/Only the custom domain/);
     expect(() => synth({ domainName: 'my-kart.whchoi.net' })).toThrow(/together/);
-    expect(() => synth({ domainName: 'my-kart.whchoi.net', certificateArn: 'arn:aws:acm:ap-northeast-2:061525506239:certificate/x' })).toThrow(/us-east-1/);
+    expect(() => synth({ domainName: 'my-kart.whchoi.net', certificateArn: 'arn:aws:acm:ap-northeast-2:123456789012:certificate/x' })).toThrow(/us-east-1/);
   });
 
   it('tags resources with Project=turbo-pals', () => {
@@ -440,8 +441,13 @@ describe('stack contract', () => {
     expect(table.Properties.Tags).toContainEqual({ Key: 'Project', Value: 'turbo-pals' });
   });
 
+  it('commits only the placeholder account id (the repository is public)', () => {
+    const accounts = JSON.stringify([cdkJson, lookups]).match(/(?<=[:="])\d{12}(?=[:"])/g);
+    expect([...new Set(accounts)]).toEqual([ENV.account]);
+  });
+
   it('refuses any other account, region, VPC or prefix list', () => {
-    expect(() => synth({ env: { ...ENV, account: '123456789012' } })).toThrow(/account/);
+    expect(() => synth({ env: { ...ENV, account: '210987654321' } })).toThrow(/account/);
     expect(() => synth({ env: { ...ENV, region: 'us-east-1' } })).toThrow(/region/);
     expect(() => synth({ vpcId: 'vpc-0123456789abcdef0' })).toThrow(/VPC/);
     expect(() => synth({ cloudfrontPrefixListId: 'pl-3b927c52' })).toThrow(/prefix list/);

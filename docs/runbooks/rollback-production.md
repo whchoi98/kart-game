@@ -11,7 +11,7 @@
 
 ## Overview
 
-Return `TurboPalsStack` (account `061525506239`, `ap-northeast-2`) to a known-good state after a bad release. The server, the API and the client files ship in one container image, so every option below moves all three together. Two things outlive any server-side rollback and need deliberate handling: the build each player's service worker has cached, and the simulation version that server-side verification depends on (step 3).
+Return `TurboPalsStack` (account `123456789012`, `ap-northeast-2`) to a known-good state after a bad release. The server, the API and the client files ship in one container image, so every option below moves all three together. Two things outlive any server-side rollback and need deliberate handling: the build each player's service worker has cached, and the simulation version that server-side verification depends on (step 3).
 
 | Option | Use when | Effect |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ flowchart TB
 
 ## Prerequisites
 
-- Everything in [deploy-production.md](deploy-production.md) (credentials for `061525506239`, Node `>=22.12.0`, Docker with `linux/arm64` builds, CDK bootstrap, `jq`, `dig`, `curl`, Playwright Chromium).
+- Everything in [deploy-production.md](deploy-production.md) (credentials for `123456789012`, Node `>=22.12.0`, Docker with `linux/arm64` builds, CDK bootstrap, `jq`, `dig`, `curl`, Playwright Chromium).
 - The last-good release: a release tag (`git tag --list 'v*'`) or a commit hash. 1.0.0 is commit `23080fe`.
 - A clean working tree: `git switch --detach` refuses to run over local changes that conflict.
 
@@ -199,7 +199,7 @@ aws cloudformation continue-update-rollback --stack-name TurboPalsStack --region
 
 ## 개요
 
-문제가 있는 릴리스를 배포한 뒤 `TurboPalsStack`(계정 `061525506239`, `ap-northeast-2`)을 정상 상태로 되돌립니다. 서버, API, 클라이언트 파일이 하나의 컨테이너 이미지에 들어 있으므로 아래 방법은 모두 이 셋을 함께 옮깁니다. 다만 두 가지는 서버 쪽 롤백으로 끝나지 않아 따로 다뤄야 합니다. 플레이어마다 서비스 워커가 캐시한 빌드, 그리고 서버 검증이 의존하는 시뮬레이션 버전입니다(3단계).
+문제가 있는 릴리스를 배포한 뒤 `TurboPalsStack`(계정 `123456789012`, `ap-northeast-2`)을 정상 상태로 되돌립니다. 서버, API, 클라이언트 파일이 하나의 컨테이너 이미지에 들어 있으므로 아래 방법은 모두 이 셋을 함께 옮깁니다. 다만 두 가지는 서버 쪽 롤백으로 끝나지 않아 따로 다뤄야 합니다. 플레이어마다 서비스 워커가 캐시한 빌드, 그리고 서버 검증이 의존하는 시뮬레이션 버전입니다(3단계).
 
 | 방법 | 사용하는 경우 | 효과 |
 | --- | --- | --- |
@@ -230,7 +230,7 @@ flowchart TB
 
 ## 사전 요구 사항
 
-- [deploy-production.md](deploy-production.md)의 요구 사항 전체(`061525506239` 자격 증명, Node `>=22.12.0`, `linux/arm64`를 빌드할 수 있는 Docker, CDK 부트스트랩, `jq`, `dig`, `curl`, Playwright Chromium)가 필요합니다.
+- [deploy-production.md](deploy-production.md)의 요구 사항 전체(`123456789012` 자격 증명, Node `>=22.12.0`, `linux/arm64`를 빌드할 수 있는 Docker, CDK 부트스트랩, `jq`, `dig`, `curl`, Playwright Chromium)가 필요합니다.
 - 마지막 정상 릴리스를 알아야 합니다. 릴리스 태그(`git tag --list 'v*'`)나 커밋 해시이며, 1.0.0은 커밋 `23080fe`입니다.
 - 작업 트리가 깨끗해야 합니다. 로컬 변경과 충돌하면 `git switch --detach`가 실행되지 않습니다.
 

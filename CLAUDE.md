@@ -10,7 +10,7 @@ leaderboard. It is an offline-first PWA. All characters, tracks, art, music and 
 - **Deterministic simulation**: `src/sim` is pure TypeScript at a fixed 60 Hz step. The browser and the server run
   the same code. The server re-simulates every submitted time-trial input log in a worker thread and accepts the run
   only if the finish ticks and lap ticks match exactly.
-- **Topology** (AWS account `061525506239`, `ap-northeast-2`, stack `TurboPalsStack`):
+- **Topology** (AWS account from `DEPLOY_ACCOUNT_ID` or the git-ignored `.env.deploy`, never committed; `ap-northeast-2`, stack `TurboPalsStack`):
   - Browser -> CloudFront (HTTP redirects to HTTPS; security headers policy; a viewer-request function overwrites
     `x-turbo-client-ip`).
   - CloudFront -> ALB over HTTP :80 with the `X-Origin-Verify` header. The ALB SG admits only the CloudFront
